@@ -61,6 +61,9 @@ export const OBSTACLES = (() => {
   return list;
 })();
 
+// Customers and staff may walk out through the entrance door (z up to the pavement).
+export const ENTITY_BOUNDS = { x1: -13.4, x2: 13.4, z1: -13.4, z2: 16.0 };
+
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -245,7 +248,6 @@ export function spillSpots() {
   spots.push({ x: 5.6, z: 9.6 });
   spots.push({ x: 7.6, z: 10.6 });
   spots.push({ x: 4.2, z: 11.6 });
-  spots.push({ x: 6.4, z: 7.4 });
   spots.push({ x: -4.25, z: LAYOUT.backZ });
   return spots;
 }

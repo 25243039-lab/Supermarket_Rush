@@ -1,5 +1,6 @@
 // Supermarket Rush — pure game simulation (no rendering code in here, so it can be unit tested).
 import {
+  ENTITY_BOUNDS,
   LAYOUT as L,
   clamp,
   dist,
@@ -603,7 +604,7 @@ export class World {
         continue;
       }
       const step = Math.min(remaining, dl);
-      const res = resolveCircle(e.x + (dx / dl) * step, e.z + (dz / dl) * step, ENTITY_RADIUS);
+      const res = resolveCircle(e.x + (dx / dl) * step, e.z + (dz / dl) * step, ENTITY_RADIUS, ENTITY_BOUNDS);
       const moved = Math.hypot(res.x - e.x, res.z - e.z);
       e.x = res.x;
       e.z = res.z;
