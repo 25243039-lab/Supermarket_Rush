@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#2fb3a3" />
+    <meta name="description" content="Supermarket Rush — a bright 3D supermarket management game for laptop and mobile." />
+    <title>Supermarket Rush</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Supermarket Rush 3D supermarket"></canvas>
+
+      <div id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-top">
+          <div class="chip level-chip">
+            <span class="chip-ico">🏪</span>
+            <span class="chip-text"><b id="hud-level-num">Level 1</b><i id="hud-level-name">Opening Day</i></span>
+          </div>
+          <div class="chip timer-chip" id="hud-timer-chip">
+            <span class="chip-ico">⏱</span><b id="hud-time">1:30</b>
+          </div>
+          <div class="chip money-chip">
+            <span class="chip-ico">💵</span><b id="hud-money">$0</b>
+          </div>
+          <div class="chip happy-chip">
+            <span class="chip-ico">😊</span>
+            <span class="happy-wrap">
+              <b id="hud-happy">100%</b>
+              <span class="happy-bar"><i id="hud-happy-fill"></i></span>
+            </span>
+          </div>
+          <div class="chip stars-chip" id="hud-stars" title="Stars you would earn right now"></div>
+          <div class="hud-buttons">
+            <button class="icon-btn" data-action="pause" aria-label="Pause game">⏸</button>
+            <button class="icon-btn" data-action="mute" aria-label="Toggle sound">🔊</button>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="goals" id="hud-goals"></div>
+          <div class="staff-bar hidden" id="staff-bar"></div>
+        </div>
+      </div>
+
+      <div id="overlay" class="overlay"></div>
+      <div id="toast" class="toast hidden"></div>
+
+      <div id="boot-error" class="boot-error hidden">
+        <h2>3D graphics could not start</h2>
+        <p id="boot-error-text">Your browser could not create a WebGL scene. Try enabling hardware acceleration or another browser.</p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
