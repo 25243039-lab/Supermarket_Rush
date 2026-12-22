@@ -140,14 +140,13 @@ export class Scene3D {
     this.spillViews = new Map();
     this.laneItems = [{ items: [] }, { items: [] }];
 
-    this.whiteTex = new THREE.CanvasTexture(Object.assign(makeCanvas(4, 4), {}));
-    {
+    this.whiteTex = (() => {
       const c = makeCanvas(4, 4);
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, 4, 4);
-      this.whiteTex = new THREE.CanvasTexture(c);
-    }
+      return new THREE.CanvasTexture(c);
+    })();
 
     this._buildLights();
     this._buildStore();

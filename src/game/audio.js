@@ -113,6 +113,16 @@ export class Sfx {
       case 'tick':
         this.tone({ freq: 1000, dur: 0.04, type: 'square', vol: 0.2 });
         break;
+      case 'spill':
+        this.tone({ freq: 500, to: 220, dur: 0.3, type: 'sine', vol: 0.4 });
+        break;
+      case 'expired':
+        this.tone({ freq: 740, to: 620, dur: 0.12, type: 'square', vol: 0.22 });
+        this.tone({ freq: 740, to: 620, dur: 0.12, type: 'square', vol: 0.22, delay: 0.16 });
+        break;
+      case 'complain':
+        this.tone({ freq: 330, to: 240, dur: 0.2, type: 'sawtooth', vol: 0.28 });
+        break;
       default:
         break;
     }
