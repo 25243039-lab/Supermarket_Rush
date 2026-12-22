@@ -39,6 +39,7 @@ export class World {
       x: L.playerStart.x,
       z: L.playerStart.z,
       moveTarget: null,
+      route: [],
       pending: null,
       channel: 0,
       cooldown: 0,
@@ -157,10 +158,21 @@ export class World {
   setMoveTarget(x, z) {
     if (!this.running) return;
     const dest = resolveCircle(x, z, PLAYER_RADIUS);
-    this.player.moveTarget = { x: dest.x, z: dest.z };
+    this._routeTo(dest);
     this.player.pending = null;
     this.player.channel = 0;
     this.player.stuck = 0;
+  }
+
+  _routeTo(dest) {
+    const p = this.player;
+    if (Math.hypot(dest.x - p.x, dest.z - p.z) < 0.08) {
+      p.route = [];
+      p.moveTarget = null;
+      return;
+    }
+    p.moveTarget = { x: dest.x, z: dest.z };
+    p.route = findPath({ x: p.x, z: p.z }, dest);
   }
 
   requestAction(a) {
@@ -171,10 +183,11 @@ export class World {
     p.channel = 0;
     if (d > range - 0.4) {
       const dest = resolveCircle(a.x, a.z, PLAYER_RADIUS);
-      p.moveTarget = { x: dest.x, z: dest.z };
+      this._routeTo(dest);
       p.stuck = 0;
     } else {
       p.moveTarget = null;
+      p.route = [];
     }
   }
 
@@ -246,47 +259,67 @@ export class World {
   }
 
   // ---------- player ----------
+  _stepPlayer(dx, dz) {
+    const p = this.player;
+    const res = resolveCircle(p.x + dx, p.z + dz, PLAYER_RADIUS);
+    const moved = Math.hypot(res.x - p.x, res.z - p.z);
+    p.x = res.x;
+    p.z = res.z;
+    if (moved > 1e-4) {
+      p.moving = true;
+      p.walk += Math.hypot(dx, dz) * 1.7;
+    }
+    return moved;
+  }
+
   updatePlayer(dt) {
     const p = this.player;
     if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt);
+    p.moving = false;
 
-    let vx = 0;
-    let vz = 0;
     if (this.keys.x || this.keys.z) {
       const len = Math.hypot(this.keys.x, this.keys.z) || 1;
-      vx = (this.keys.x / len) * PLAYER_SPEED;
-      vz = (this.keys.z / len) * PLAYER_SPEED;
+      const vx = (this.keys.x / len) * PLAYER_SPEED;
+      const vz = (this.keys.z / len) * PLAYER_SPEED;
       p.pending = null;
       p.channel = 0;
+      p.route = [];
       p.moveTarget = null;
-    } else if (p.moveTarget) {
-      const dx = p.moveTarget.x - p.x;
-      const dz = p.moveTarget.z - p.z;
-      const dl = Math.hypot(dx, dz);
-      if (dl < 0.12) {
-        p.moveTarget = null;
-      } else {
-        vx = (dx / dl) * PLAYER_SPEED;
-        vz = (dz / dl) * PLAYER_SPEED;
-      }
-    }
-
-    p.moving = !!(vx || vz);
-    if (p.moving) {
-      const res = resolveCircle(p.x + vx * dt, p.z + vz * dt, PLAYER_RADIUS);
-      const moved = Math.hypot(res.x - p.x, res.z - p.z);
-      p.x = res.x;
-      p.z = res.z;
+      p.stuck = 0;
       p.facing = Math.atan2(vx, vz);
-      p.walk += dt * 10;
-      if (p.moveTarget && moved < PLAYER_SPEED * dt * 0.25) {
-        p.stuck += dt;
-        if (p.stuck > 0.55) {
-          p.moveTarget = null;
-          p.stuck = 0;
-          p.pending = null;
+      this._stepPlayer(vx * dt, vz * dt);
+    } else if (p.route && p.route.length) {
+      let remaining = PLAYER_SPEED * dt;
+      let segs = 0;
+      while (remaining > 1e-5 && p.route.length && segs++ < 4) {
+        const wp = p.route[0];
+        const dx = wp.x - p.x;
+        const dz = wp.z - p.z;
+        const dl = Math.hypot(dx, dz);
+        if (dl < 0.12) {
+          p.route.shift();
+          continue;
         }
-      } else {
+        const step = Math.min(remaining, dl);
+        p.facing = Math.atan2(dx, dz);
+        const moved = this._stepPlayer((dx / dl) * step, (dz / dl) * step);
+        remaining -= step;
+        if (moved < step * 0.25) {
+          p.stuck += dt;
+          if (p.stuck > 0.6) {
+            p.route = [];
+            p.moveTarget = null;
+            p.pending = null;
+            p.stuck = 0;
+            p.channel = 0;
+          }
+          break;
+        }
+        p.stuck = 0;
+      }
+      if (!p.route.length) {
+        p.moveTarget = null;
+        p.route = [];
         p.stuck = 0;
       }
     }
@@ -294,7 +327,7 @@ export class World {
     const a = p.pending;
     if (!a) return;
     a.elapsed += dt;
-    if (a.elapsed > 8) {
+    if (a.elapsed > 9) {
       p.pending = null;
       p.channel = 0;
       this.emit('info', { msg: 'Could not reach that from here.' });
@@ -305,8 +338,9 @@ export class World {
       return;
     }
     const d = Math.hypot(a.x - p.x, a.z - p.z);
-    if (d > a.range) {
+    if (d > a.range + 0.35) {
       p.channel = 0;
+      p.pending = null;
       return;
     }
     if (a.time) {
