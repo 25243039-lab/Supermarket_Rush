@@ -133,6 +133,9 @@ export class Scene3D {
     this._mats = new Map();
     this.pickables = new Set();
     this.floats = [];
+    this.taps = [];
+    this.tapGeo = new THREE.RingGeometry(0.3, 0.42, 24);
+    this.tapMat = this._basic('#ffffff', { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
 
     this.shelfViews = [];
     this.crateViews = [];
@@ -971,6 +974,20 @@ export class Scene3D {
   }
 
   // ---------------------------------------------------------------- floating texts
+  tapMarker(x, z) {
+    const mesh = new THREE.Mesh(this.tapGeo, this.tapMat.clone());
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.06, z);
+    mesh.renderOrder = 4;
+    this.scene.add(mesh);
+    this.taps.push({ mesh, life: 0.5, max: 0.5 });
+    while (this.taps.length > 6) {
+      const old = this.taps.shift();
+      this.scene.remove(old.mesh);
+      old.mesh.material.dispose();
+    }
+  }
+
   float(text, x, y, z, color = '#ffe066') {
     const { tex, aspect } = labelTexture(text, { fg: color, stroke: '#1f2430', size: 64, pad: 16 });
     const spr = new THREE.Sprite(
@@ -1180,6 +1197,22 @@ export class Scene3D {
       const s = 0.9 + k * 0.25;
       const base = f.base || (f.base = f.spr.scale.y);
       f.spr.scale.set(s * (base * (f.aspect || 1)), base * s, 1);
+    }
+
+    // ----- tap markers
+    for (let i = this.taps.length - 1; i >= 0; i--) {
+      const tp = this.taps[i];
+      tp.life -= dt;
+      if (tp.life <= 0) {
+        this.scene.remove(tp.mesh);
+        tp.mesh.material.dispose();
+        this.taps.splice(i, 1);
+        continue;
+      }
+      const k = 1 - tp.life / tp.max;
+      const s = 0.6 + k * 1.6;
+      tp.mesh.scale.set(s, s, 1);
+      tp.mesh.material.opacity = 0.85 * (1 - k);
     }
 
     // ----- camera
