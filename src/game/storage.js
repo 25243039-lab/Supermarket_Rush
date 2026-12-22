@@ -17,7 +17,7 @@ export function sanitizeProgress(raw) {
     for (const [k, v] of Object.entries(raw.stars)) {
       const id = Number(k);
       const n = Math.floor(Number(v));
-      if (Number.isInteger(id) && id >= 1 && id <= LEVEL_COUNT && n >= 1 && n <= 3) stars[id] = n;
+      if (Number.isInteger(id) && id >= 1 && id <= LEVEL_COUNT && n >= 1) stars[id] = Math.min(3, n);
     }
   }
   return { unlocked, stars, muted: !!raw.muted };
