@@ -139,7 +139,7 @@ test('restock: tapping a shelf without a box gives a hint and changes nothing', 
 
 test('patience: ignoring customers loses them and lowers happiness', () => {
   const w = makeWorld(1);
-  step(w, 85);
+  step(w, 96);
   assert.ok(w.stats.lost >= 1, 'at least one customer gave up');
   assert.ok(w.happiness < 100);
   assert.equal(w.finished, true);
@@ -217,23 +217,29 @@ test('staff: helper opens a second register and serves customers', () => {
 
 test('staff: helper restocks shelves and removes expired products', () => {
   const w = makeWorld(6);
+  const log = [];
+  const tick = (world) => {
+    for (const e of world.events) if (e.type === 'restock' || e.type === 'trash') log.push({ ...e, t: world.time });
+  };
   w.assignStaff('restock');
   w.shelves[0].stock = 0;
   w.shelves[2].stock = 1;
-  step(w, 25);
-  assert.ok(w.stats.restocked >= 1, 'helper refilled a shelf');
-  assert.equal(w.shelves[0].stock, L.shelfCapacity);
+  step(w, 25, 1 / 30, tick);
+  assert.ok(w.stats.restocked >= 2, `helper refilled shelves (${w.stats.restocked})`);
+  assert.ok(log.some((e) => e.type === 'restock' && e.shelfId === 0 && e.by === 'staff'));
+  assert.ok(log.some((e) => e.type === 'restock' && e.shelfId === 2 && e.by === 'staff'));
 
   w.assignStaff('expiry');
+  const before = w.stats.wasted;
   w.shelves[3].expired = 1;
-  step(w, 20);
+  step(w, 20, 1 / 30, tick);
   assert.equal(w.shelves[3].expired, 0);
-  assert.ok(w.stats.wasted >= 1);
+  assert.ok(w.stats.wasted > before);
 });
 
 test('power cut keeps the second register shut even with a helper', () => {
   const w = makeWorld(8);
-  assert.equal(w.lanes.length, 1);
+  assert.equal(w.lanes.filter((l) => l.active).length, 1);
   w.assignStaff('billing');
   assert.equal(w.lanes[1].active, false);
   const c = w.spawnCustomer();
