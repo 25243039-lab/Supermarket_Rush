@@ -150,7 +150,7 @@ export class UI {
     this._render(
       `<div class="screen levels">
         <div class="screen-head">
-          <h2>Select Level</h2>
+          <h2>Level Select</h2>
           <button class="btn btn-ghost" data-action="menu">🏠 Menu</button>
         </div>
         <div class="level-grid">${cards}</div>
